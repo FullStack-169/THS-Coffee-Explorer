@@ -1,0 +1,29 @@
+[
+    {
+      "id": 1,
+      "name": "Caramel Macchiato",
+      "category": "Coffee",
+      "price": 75,
+      "status": "พร้อมเสิร์ฟ",
+      "description": "กาแฟเอสเปรสโซ่เข้มข้นผสมนมสดและซอสคาราเมลหอมหวานลงตัว",
+      "ingredients": ["Espresso Shot", "Fresh Milk", "Caramel Syrup"]
+    },
+    {
+      "id": 2,
+      "name": "Matcha Coconut Latte",
+      "category": "Non-Coffee",
+      "price": 85,
+      "status": "พร้อมเสิร์ฟ",
+      "description": "มัทฉะเกรดพรีเมียมจากอูจิผสมน้ำมะพร้าวสด หวานนุ่มสดชื่น",
+      "ingredients": ["Uji Matcha Powder", "Fresh Coconut Water", "Milk Foam"]
+    },
+    {
+      "id": 3,
+      "name": "Dirty Coffee",
+      "category": "Signature",
+      "price": 95,
+      "status": "สินค้าหมดชั่วคราว",
+      "description": "นมสดเย็นจัดท็อปด้วยช็อตเอสเปรสโซ่เข้มข้น รสชาตินุ่มลึก",
+      "ingredients": ["Cold Fresh Milk", "Double Ristretto Shot"]
+    }
+  ]

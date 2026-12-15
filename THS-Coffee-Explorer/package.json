@@ -1,0 +1,10 @@
+{
+  "name": "coffee-house-app",
+  "version": "1.0.0",
+  "description": "Coffee House Explorer - full-stack coffee shop menu and table booking (DTI201)",
+  "scripts": {
+    "start": "npm --prefix backend start",
+    "smoke": "node scripts/smoke-test.js"
+  },
+  "license": "ISC"
+}

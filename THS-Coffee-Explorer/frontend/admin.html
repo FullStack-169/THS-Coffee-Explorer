@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffee House - Backend Admin</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; padding: 30px; background: #f8fafc; color: #1e293b; }
+    .container { max-width: 1100px; margin: 0 auto; }
+    h1 { border-bottom: 3px solid #99582a; padding-bottom: 10px; }
+    h2 { color: #99582a; margin-top: 40px; }
+    table { width: 100%; border-collapse: collapse; background: #fff; box-shadow: 0 4px 6px -1px rgba(0,0,0,.1); }
+    th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    th { background: #2c1810; color: #fff; }
+    button { margin: 2px; padding: 5px 10px; border: 0; border-radius: 6px; background: #99582a; color: #fff; cursor: pointer; }
+    button.danger { background: #dc2626; }
+    button:disabled { background: #cbd5e1; cursor: not-allowed; }
+    .badge { padding: 2px 10px; border-radius: 999px; background: #e2e8f0; font-size: .85em; }
+    a { color: #99582a; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>☕ Coffee House - Backend Admin</h1>
+    <p><a href="/">← กลับหน้าร้าน</a> · ข้อมูลอัปเดตอัตโนมัติทุก 5 วินาที</p>
+
+    <h2>ออเดอร์ / คิว</h2>
+    <table>
+      <thead><tr><th>คิว</th><th>ผู้สั่ง</th><th>รายการ</th><th>รวม (บาท)</th><th>สถานะ</th><th>เปลี่ยนสถานะ</th></tr></thead>
+      <tbody id="admin-orders"></tbody>
+    </table>
+
+    <h2>รายการจองโต๊ะ</h2>
+    <table>
+      <thead><tr><th>ชื่อผู้จอง</th><th>เบอร์โทร</th><th>วัน-เวลา</th><th>จำนวนคน</th><th>โซน</th><th>หมายเหตุ</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+      <tbody id="admin-bookings"></tbody>
+    </table>
+
+    <h2>เมนูกาแฟ</h2>
+    <table>
+      <thead><tr><th>ID</th><th>ชื่อเมนู</th><th>ประเภท</th><th>ราคา</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+      <tbody id="admin-menu"></tbody>
+    </table>
+  </div>
+  <script src="admin.js"></script>
+</body>
+</html>

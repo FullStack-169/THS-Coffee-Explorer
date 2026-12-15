@@ -1,0 +1,17 @@
+{
+  "name": "coffee-house-backend",
+  "version": "1.0.0",
+  "description": "REST API for Coffee House Explorer (menu and table booking)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^16.4.5",
+    "express": "^5.1.0"
+  }
+}

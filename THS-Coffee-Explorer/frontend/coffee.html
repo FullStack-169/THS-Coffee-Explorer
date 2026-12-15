@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coffee House Explorer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="coffee-theme">
+
+  <header>
+    <h1>☕ Coffee House Explorer</h1>
+    <p>ระบบจัดการเมนูและจองโต๊ะสำหรับร้านกาแฟ สไตล์มินิมอล</p>
+  </header>
+
+  <nav>
+    <ul>
+      <li><a href="#menu-catalog">ตารางเมนูกาแฟ</a></li>
+      <li><a href="#order-section">สั่งกาแฟ</a></li>
+      <li><a href="#queue-board">ติดตามคิว</a></li>
+      <li><a href="#recommended-menu">เมนูแนะนำ</a></li>
+      <li><a href="#book-table">จองโต๊ะ</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <section id="menu-catalog">
+      <h2>ตารางรายการเมนูกาแฟ (ดึงข้อมูลด้วย Fetch)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ชื่อเมนู</th>
+            <th>ประเภท</th>
+            <th>ราคา (บาท)</th>
+            <th>สถานะ</th>
+          </tr>
+        </thead>
+        <tbody id="coffee-table-body">
+          <!-- ข้อมูลจะถูกโหลดมาจาก coffee.json -->
+        </tbody>
+      </table>
+
+      <h3>เมนูแนะนำประจำเดือน</h3>
+      <div id="coffee-grid" class="book-grid">
+        <!-- การ์ดจะถูกสร้างจาก coffee.json -->
+      </div>
+    </section>
+
+    <section id="order-section">
+      <h2>สั่งกาแฟ (รับหมายเลขคิว)</h2>
+      <div id="order-menu" class="book-grid">
+        <!-- การ์ดเมนูพร้อมปุ่มเพิ่มลงตะกร้า จะถูกสร้างจาก order-script.js -->
+      </div>
+
+      <div class="cart-box">
+        <h3>🛒 ตะกร้าของฉัน</h3>
+        <ul id="cart-list" class="cart-list"></ul>
+        <p class="cart-total">รวมทั้งหมด: <strong id="cart-total">0</strong> บาท</p>
+
+        <form id="orderForm" novalidate>
+          <div class="form-group">
+            <label for="order-name">ชื่อผู้สั่ง *</label>
+            <input type="text" id="order-name" name="order-name">
+            <small class="error-message" id="orderNameError"></small>
+          </div>
+          <div class="form-group">
+            <label for="order-note">หมายเหตุ (เช่น หวานน้อย)</label>
+            <input type="text" id="order-note" name="order-note">
+          </div>
+          <div class="form-group">
+            <label>
+              <input type="checkbox" id="order-takeaway">
+              รับกลับบ้าน (Takeaway)
+            </label>
+          </div>
+          <small class="error-message" id="cartError"></small>
+          <button type="submit">ยืนยันการสั่งซื้อ</button>
+        </form>
+        <div id="order-result" class="order-result" hidden></div>
+      </div>
+    </section>
+
+    <section id="queue-board">
+      <h2>ติดตามคิว <small class="queue-hint">(อัปเดตอัตโนมัติทุก 5 วินาที)</small></h2>
+      <table>
+        <thead>
+          <tr>
+            <th>คิวที่</th>
+            <th>ชื่อ</th>
+            <th>รายการ</th>
+            <th>สถานะ</th>
+          </tr>
+        </thead>
+        <tbody id="queue-table-body">
+          <!-- ข้อมูลจะถูกโหลดจาก /api/orders -->
+        </tbody>
+      </table>
+    </section>
+
+    <section id="book-table">
+      <h2>แบบฟอร์มจองโต๊ะ</h2>
+      <form id="bookingForm" novalidate>
+        <div class="form-group">
+          <label for="customer-name">ชื่อผู้จอง *</label>
+          <input type="text" id="customer-name" name="customer-name">
+          <small class="error-message" id="nameError"></small>
+        </div>
+        <div class="form-group">
+          <label for="phone">เบอร์โทรศัพท์ *</label>
+          <input type="tel" id="phone" name="phone" placeholder="เช่น 0812345678">
+          <small class="error-message" id="phoneError"></small>
+        </div>
+        <div class="form-group">
+          <label for="booking-date">วันที่และเวลาที่ต้องการเข้าใช้บริการ *</label>
+          <input type="datetime-local" id="booking-date" name="booking-date">
+          <small class="error-message" id="dateError"></small>
+        </div>
+        <div class="form-group">
+          <label for="guests">จำนวนคน *</label>
+          <input type="number" id="guests" name="guests" min="1" max="20" value="1">
+          <small class="error-message" id="guestsError"></small>
+        </div>
+        <div class="form-group">
+          <label for="seat-zone">โซนที่ต้องการนั่ง</label>
+          <select id="seat-zone" name="seat-zone">
+            <option value="indoor">โซนปรับอากาศ (Indoor)</option>
+            <option value="outdoor">โซนรับลมธรรมชาติ (Outdoor)</option>
+            <option value="bar">โซนเคาน์เตอร์บาร์ (Bar Zone)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="note-content">หมายเหตุเพิ่มเติม / สั่งเมนูล่วงหน้า *</label>
+          <textarea id="note-content" name="note-content" rows="4"></textarea>
+          <small class="error-message" id="contentError"></small>
+        </div>
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="takeaway" name="takeaway" value="yes">
+            รับกลับบ้าน (Takeaway)
+          </label>
+        </div>
+        <button type="submit">ยืนยันการจองโต๊ะ</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="coffee-script.js"></script>
+  <script src="order-script.js"></script>
+</body>
+</html>
