@@ -3,12 +3,10 @@ const { readJSON, writeJSON } = require('../utils/db');
 
 const router = express.Router();
 
-// ลำดับสถานะออเดอร์
 const ORDER_STATUSES = ['รอคิว', 'กำลังทำ', 'พร้อมรับ', 'รับแล้ว', 'ยกเลิก'];
 const FINAL_STATUSES = ['รับแล้ว', 'ยกเลิก'];
 const MAX_QTY_PER_ITEM = 10;
 
-// GET /api/orders  (?status=รอคิว เพื่อกรอง)
 router.get('/', (req, res) => {
   let orders = readJSON('orders.json');
   if (req.query.status) {
@@ -17,15 +15,12 @@ router.get('/', (req, res) => {
   res.json(orders);
 });
 
-// GET /api/orders/:id
 router.get('/:id', (req, res) => {
   const order = readJSON('orders.json').find((o) => o.id === req.params.id);
   if (!order) return res.status(404).json({ message: 'ไม่พบออเดอร์นี้' });
   res.json(order);
 });
 
-// POST /api/orders -> สั่งกาแฟและรับหมายเลขคิว
-// body: { customerName, takeaway, note, items: [{ menuId, quantity }] }
 router.post('/', (req, res) => {
   const { customerName, takeaway, note, items } = req.body || {};
 
@@ -79,24 +74,34 @@ router.post('/', (req, res) => {
     res.status(500).json({ message: 'เกิดข้อผิดพลาดในการบันทึกออเดอร์' });
   }
 
-// PATCH /api/orders/:id/status -> เปลี่ยนสถานะ (ใช้ในหน้า Admin)
 router.patch('/:id/status', (req, res) => {
   const { status } = req.body || {};
   if (!ORDER_STATUSES.includes(status)) {
     return res.status(400).json({ message: `status ต้องเป็น ${ORDER_STATUSES.join(' / ')}` });
   }
 
-  const orders = readJSON('orders.json');
-  const order = orders.find((o) => o.id === req.params.id);
-  if (!order) return res.status(404).json({ message: 'ไม่พบออเดอร์นี้' });
-  if (FINAL_STATUSES.includes(order.status)) {
-    return res.status(409).json({ message: `ออเดอร์นี้อยู่ในสถานะ "${order.status}" แล้ว เปลี่ยนสถานะไม่ได้` });
+  const targetId = String(req.params.id || '').trim();
+  if (!targetId) {
+    return res.status(400).json({ message: 'รหัสออเดอร์ไม่ถูกต้อง' });
   }
 
-  order.status = status;
-  order.updatedAt = new Date().toISOString();
-  writeJSON('orders.json', orders);
-  res.json({ message: 'อัปเดตสถานะเรียบร้อย', data: order });
+  try {
+    const orders = readJSON('orders.json');
+    const order = orders.find((o) => o.id === targetId);
+    if (!order) return res.status(404).json({ message: 'ไม่พบออเดอร์นี้' });
+    if (FINAL_STATUSES.includes(order.status)) {
+      return res.status(409).json({
+        message: `ออเดอร์นี้อยู่ในสถานะ "${order.status}" แล้ว เปลี่ยนสถานะไม่ได้`,
+      });
+    }
+
+    order.status = status;
+    order.updatedAt = new Date().toISOString();
+    writeJSON('orders.json', orders);
+    res.json({ message: 'อัปเดตสถานะเรียบร้อย', data: order });
+  } catch (err) {
+    res.status(500).json({ message: 'เกิดข้อผิดพลาดในการอัปเดตสถานะออเดอร์' });
+  }
 });
 
 module.exports = router;
