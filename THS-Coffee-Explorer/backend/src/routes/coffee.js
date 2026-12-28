@@ -7,33 +7,36 @@ const MENU_STATUSES = ['พร้อมเสิร์ฟ', 'สินค้า�
 const BOOKING_STATUSES = ['รอยืนยัน', 'ยืนยันแล้ว', 'ยกเลิก'];
 const ZONES = ['indoor', 'outdoor', 'bar'];
 
-// ---------- เมนู ----------
-// GET /api/coffee -> เมนูกาแฟทั้งหมด
 router.get('/', (req, res) => {
   res.json(readJSON('coffee.json'));
 });
 
-// PATCH /api/coffee/:id/status -> เปลี่ยนสถานะเมนู (พร้อมเสิร์ฟ / หมดชั่วคราว)
 router.patch('/:id/status', (req, res) => {
   const { status } = req.body || {};
   if (!MENU_STATUSES.includes(status)) {
     return res.status(400).json({ message: `status ต้องเป็น ${MENU_STATUSES.join(' หรือ ')}` });
   }
+
+  const targetId = Number(req.params.id);
+  if (!Number.isInteger(targetId) || targetId <= 0) {
+    return res.status(400).json({ message: 'รหัสไม่ถูกต้อง' });
+  }
+
   const menu = readJSON('coffee.json');
-  const item = menu.find((m) => m.id === Number(req.params.id));
-  if (!item) return res.status(404).json({ message: 'ไม่พบเมนูนี้' });
-  item.status = status;
+  const drink = menu.find((m) => m.id === targetId);
+  if (!drink) {
+    return res.status(404).json({ message: 'ไม่พบเมนูนี้' });
+  }
+
+  drink.status = status;
   writeJSON('coffee.json', menu);
-  res.json({ message: 'อัปเดตสถานะเมนูเรียบร้อย', data: item });
+  res.json({ message: 'อัปเดตสถานะเมนูเรียบร้อย', data: drink });
 });
 
-// ---------- จองโต๊ะ ----------
-// GET /api/coffee/bookings -> รายการจองทั้งหมด
 router.get('/bookings', (req, res) => {
   res.json(readJSON('coffee-bookings.json'));
 });
 
-// POST /api/coffee/bookings -> สร้างการจองใหม่
 router.post('/bookings', (req, res) => {
   const { customerName, phone, date, zone, note, takeaway } = req.body || {};
   const guests = req.body && req.body.guests !== undefined ? Number(req.body.guests) : 1;
@@ -71,15 +74,23 @@ router.post('/bookings', (req, res) => {
   res.status(201).json({ message: 'บันทึกการจองเรียบร้อย', data: newBooking });
 });
 
-// PATCH /api/coffee/bookings/:id/status -> ยืนยัน / ยกเลิกการจอง
 router.patch('/bookings/:id/status', (req, res) => {
   const { status } = req.body || {};
   if (!BOOKING_STATUSES.includes(status)) {
     return res.status(400).json({ message: `status ต้องเป็น ${BOOKING_STATUSES.join(' / ')}` });
   }
+
+  const targetId = Number(req.params.id);
+  if (!Number.isInteger(targetId) || targetId <= 0) {
+    return res.status(400).json({ message: 'รหัสไม่ถูกต้อง' });
+  }
+
   const bookings = readJSON('coffee-bookings.json');
-  const booking = bookings.find((b) => b.id === Number(req.params.id));
-  if (!booking) return res.status(404).json({ message: 'ไม่พบการจองนี้' });
+  const booking = bookings.find((b) => b.id === targetId);
+  if (!booking) {
+    return res.status(404).json({ message: 'ไม่พบรายการจองนี้' });
+  }
+
   booking.status = status;
   writeJSON('coffee-bookings.json', bookings);
   res.json({ message: 'อัปเดตสถานะการจองเรียบร้อย', data: booking });
