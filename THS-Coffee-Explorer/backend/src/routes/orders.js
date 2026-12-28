@@ -36,46 +36,48 @@ router.post('/', (req, res) => {
     return res.status(400).json({ message: 'กรุณาเลือกเมนูอย่างน้อย 1 รายการ' });
   }
 
-  const menu = readJSON('coffee.json');
-  const orderItems = [];
+    try {
+    const menu = readJSON('coffee.json');
+    const orderItems = [];
 
-  for (const it of items) {
-    const quantity = Number(it.quantity);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY_PER_ITEM) {
-      return res.status(400).json({ message: `จำนวนต่อเมนูต้องอยู่ระหว่าง 1-${MAX_QTY_PER_ITEM}` });
+    for (const it of items) {
+      const quantity = Number(it.quantity);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY_PER_ITEM) {
+        return res.status(400).json({ message: `จำนวนต่อเมนูต้องอยู่ระหว่าง 1-${MAX_QTY_PER_ITEM}` });
+      }
+      const drink = menu.find((m) => m.id === Number(it.menuId));
+      if (!drink) {
+        return res.status(400).json({ message: `ไม่พบเมนูรหัส ${it.menuId}` });
+      }
+      if (drink.status !== 'พร้อมเสิร์ฟ') {
+        return res.status(400).json({ message: `${drink.name} หมดชั่วคราว` });
+      }
+      orderItems.push({ menuId: drink.id, drinkName: drink.name, quantity, price: drink.price });
     }
-    const drink = menu.find((m) => m.id === Number(it.menuId));
-    if (!drink) {
-      return res.status(400).json({ message: `ไม่พบเมนูรหัส ${it.menuId}` });
-    }
-    if (drink.status !== 'พร้อมเสิร์ฟ') {
-      return res.status(400).json({ message: `${drink.name} หมดชั่วคราว` });
-    }
-    // ราคาคำนวณจากเมนูฝั่ง server เสมอ ไม่เชื่อราคาที่หน้าเว็บส่งมา
-    orderItems.push({ menuId: drink.id, drinkName: drink.name, quantity, price: drink.price });
+
+    const orders = readJSON('orders.json');
+    const queueNumber = orders.reduce((max, o) => Math.max(max, o.queueNumber || 0), 0) + 1;
+    const now = new Date().toISOString();
+
+    const newOrder = {
+      id: `ORD-${String(queueNumber).padStart(3, '0')}`,
+      queueNumber,
+      customerName: String(customerName).trim(),
+      items: orderItems,
+      totalPrice: orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0),
+      takeaway: Boolean(takeaway),
+      note: note ? String(note).trim() : '',
+      status: 'รอคิว',
+      createdAt: now,
+      updatedAt: now
+    };
+
+    orders.push(newOrder);
+    writeJSON('orders.json', orders);
+    res.status(201).json({ message: 'รับออเดอร์เรียบร้อย', data: newOrder });
+  } catch (err) {
+    res.status(500).json({ message: 'เกิดข้อผิดพลาดในการบันทึกออเดอร์' });
   }
-
-  const orders = readJSON('orders.json');
-  const queueNumber = orders.reduce((max, o) => Math.max(max, o.queueNumber || 0), 0) + 1;
-  const now = new Date().toISOString();
-
-  const newOrder = {
-    id: `ORD-${String(queueNumber).padStart(3, '0')}`,
-    queueNumber,
-    customerName: String(customerName).trim(),
-    items: orderItems,
-    totalPrice: orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0),
-    takeaway: Boolean(takeaway),
-    note: note ? String(note).trim() : '',
-    status: 'รอคิว',
-    createdAt: now,
-    updatedAt: now
-  };
-
-  orders.push(newOrder);
-  writeJSON('orders.json', orders);
-  res.status(201).json({ message: 'รับออเดอร์เรียบร้อย', data: newOrder });
-});
 
 // PATCH /api/orders/:id/status -> เปลี่ยนสถานะ (ใช้ในหน้า Admin)
 router.patch('/:id/status', (req, res) => {
