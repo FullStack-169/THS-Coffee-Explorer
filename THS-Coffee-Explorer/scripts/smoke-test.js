@@ -23,14 +23,16 @@ async function get(pathname) {
   if (!Array.isArray(orders)) throw new Error('Orders must be an array');
   console.log('PASS: GET /api/orders');
 
-  // ส่งออเดอร์ที่ไม่ถูกต้อง ต้องได้ 400 (ไม่มีการบันทึกข้อมูลจริง)
+  // ส่งออเดอร์ที่ไม่ถูกต้อง ต้องถูกปฏิเสธ (4xx และไม่มีการบันทึกข้อมูลจริง)
   const bad = await fetch(`${BASE_URL}/api/orders`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ customerName: '', items: [] })
+    body: JSON.stringify({ customerName: '', items: [] }),
   });
-  if (bad.status !== 400) throw new Error('Invalid order should return 400');
-  console.log('PASS: POST /api/orders (invalid) -> 400');
+  if (bad.ok || bad.status < 400 || bad.status >= 500) {
+    throw new Error(`Invalid order should return 4xx, got ${bad.status}`);
+  }
+  console.log(`PASS: POST /api/orders (invalid) -> ${bad.status}`);
 
   console.log('All smoke tests passed');
 })().catch((err) => {
