@@ -31,7 +31,7 @@ router.post('/', (req, res) => {
     return res.status(400).json({ message: 'กรุณาเลือกเมนูอย่างน้อย 1 รายการ' });
   }
 
-    try {
+  try {
     const menu = readJSON('coffee.json');
     const orderItems = [];
 
@@ -73,6 +73,7 @@ router.post('/', (req, res) => {
   } catch (err) {
     res.status(500).json({ message: 'เกิดข้อผิดพลาดในการบันทึกออเดอร์' });
   }
+});
 
 router.patch('/:id/status', (req, res) => {
   const { status } = req.body || {};
