@@ -8,17 +8,25 @@ const FINAL_STATUSES = ['รับแล้ว', 'ยกเลิก'];
 const MAX_QTY_PER_ITEM = 10;
 
 router.get('/', (req, res) => {
-  let orders = readJSON('orders.json');
-  if (req.query.status) {
-    orders = orders.filter((o) => o.status === req.query.status);
+  try {
+    let orders = readJSON('orders.json');
+    if (req.query.status) {
+      orders = orders.filter((o) => o.status === req.query.status);
+    }
+    res.json(orders);
+  } catch (err) {
+    res.status(500).json({ message: 'เกิดข้อผิดพลาดในการโหลดรายการออเดอร์' });
   }
-  res.json(orders);
 });
 
 router.get('/:id', (req, res) => {
-  const order = readJSON('orders.json').find((o) => o.id === req.params.id);
-  if (!order) return res.status(404).json({ message: 'ไม่พบออเดอร์นี้' });
-  res.json(order);
+  try {
+    const order = readJSON('orders.json').find((o) => String(o.id) === String(req.params.id));
+    if (!order) return res.status(404).json({ message: 'ไม่พบออเดอร์นี้' });
+    res.json(order);
+  } catch (err) {
+    res.status(500).json({ message: 'เกิดข้อผิดพลาดในการค้นหาออเดอร์' });
+  }
 });
 
 router.post('/', (req, res) => {
@@ -40,18 +48,23 @@ router.post('/', (req, res) => {
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QTY_PER_ITEM) {
         return res.status(400).json({ message: `จำนวนต่อเมนูต้องอยู่ระหว่าง 1-${MAX_QTY_PER_ITEM}` });
       }
-      const drink = menu.find((m) => m.id === Number(it.menuId));
+      const drink = menu.find((m) => Number(m.id) === Number(it.menuId));
       if (!drink) {
         return res.status(400).json({ message: `ไม่พบเมนูรหัส ${it.menuId}` });
       }
       if (drink.status !== 'พร้อมเสิร์ฟ') {
         return res.status(400).json({ message: `${drink.name} หมดชั่วคราว` });
       }
-      orderItems.push({ menuId: drink.id, drinkName: drink.name, quantity, price: drink.price });
+      orderItems.push({
+        menuId: drink.id,
+        drinkName: drink.name,
+        quantity,
+        price: Number(drink.price)
+      });
     }
 
     const orders = readJSON('orders.json');
-    const queueNumber = orders.reduce((max, o) => Math.max(max, o.queueNumber || 0), 0) + 1;
+    const queueNumber = orders.reduce((max, o) => Math.max(max, Number(o.queueNumber) || 0), 0) + 1;
     const now = new Date().toISOString();
 
     const newOrder = {
@@ -88,11 +101,11 @@ router.patch('/:id/status', (req, res) => {
 
   try {
     const orders = readJSON('orders.json');
-    const order = orders.find((o) => o.id === targetId);
+    const order = orders.find((o) => String(o.id) === targetId);
     if (!order) return res.status(404).json({ message: 'ไม่พบออเดอร์นี้' });
     if (FINAL_STATUSES.includes(order.status)) {
       return res.status(409).json({
-        message: `ออเดอร์นี้อยู่ในสถานะ "${order.status}" แล้ว เปลี่ยนสถานะไม่ได้`,
+        message: `ออเดอร์นี้อยู่ในสถานะ "${order.status}" แล้ว เปลี่ยนสถานะไม่ได้`
       });
     }
 
