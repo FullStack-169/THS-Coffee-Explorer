@@ -197,7 +197,7 @@ function renderRecentOrders() {
     .join('');
 }
 
-async function submitOrder(event) {
+  async function submitOrder(event) {
   event.preventDefault();
   const select = document.getElementById('order-coffee-select');
   const menuInput = document.getElementById('order-menu-input');
@@ -206,34 +206,37 @@ async function submitOrder(event) {
 
   const coffeeId = select.value;
   const coffee = state.coffees.find((c) => String(c.id) === String(coffeeId));
-  const rawNote = qtyInput.value.trim();
-  const parsedQty = Number.parseInt(rawNote, 10);
+  const rawQty = qtyInput.value.trim();
+  const parsedQty = Number.parseInt(rawQty, 10);
   const quantity = Number.isInteger(parsedQty) && parsedQty > 0 ? parsedQty : 1;
 
+  const menuNote = menuInput.value.trim();
   const numericMenuId = Number(coffee?.id);
   const payload = Number.isInteger(numericMenuId)
     ? {
         customerName: 'ลูกค้าหน้าเว็บ',
         items: [{ menuId: numericMenuId, quantity }],
         takeaway: false,
-        note: rawNote || menuInput.value.trim()
+        note: menuNote,
       }
     : {
         coffeeId,
         coffeeName: coffee?.name || coffeeId,
-        menu: menuInput.value.trim(),
-        note: rawNote,
-        createdAt: new Date().toISOString()
+        menu: menuNote,
+        note: menuNote,
+        createdAt: new Date().toISOString(),
       };
 
   let saved = false;
+  let rejectedByServer = false;
   let serverMessage = '';
+
   for (const url of ORDER_ENDPOINTS) {
     try {
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
@@ -242,21 +245,41 @@ async function submitOrder(event) {
         break;
       }
       serverMessage = data.message || '';
+      if (res.status >= 400 && res.status < 500) {
+        rejectedByServer = true;
+        break;
+      }
     } catch (_) {
-      // fallback ไปเก็บใน state หน้าเว็บ
+      // fallback ไปเก็บใน state หน้าเว็บเมื่อติดต่อเซิร์ฟเวอร์ไม่ได้
     }
+  }
+
+  if (saved) {
+    state.orders.push({
+      coffeeName: coffee?.name || coffeeId,
+      menu: menuNote || `x${quantity}`,
+    });
+    renderRecentOrders();
+    menuInput.value = '';
+    qtyInput.value = '';
+    feedback.textContent = serverMessage || 'บันทึกคำสั่งซื้อลงระบบเรียบร้อยแล้ว';
+    return;
+  }
+
+  if (rejectedByServer) {
+    feedback.textContent = serverMessage || 'ไม่สามารถส่งคำสั่งซื้อได้ กรุณาตรวจสอบเมนูหรือจำนวน';
+    return;
   }
 
   state.orders.push({
     coffeeName: coffee?.name || coffeeId,
-    menu: menuInput.value.trim() || `x${quantity}`
+    menu: menuNote || `x${quantity}`,
   });
   renderRecentOrders();
-  feedback.textContent = saved
-    ? serverMessage || 'บันทึกคำสั่งซื้อลงระบบเรียบร้อยแล้ว'
-    : serverMessage || 'บันทึกคำสั่งซื้อในหน้าเว็บแล้ว (ตรวจสอบเมนู/รหัสใน /api/coffee)';
   menuInput.value = '';
   qtyInput.value = '';
+  feedback.textContent =
+    serverMessage || 'บันทึกคำสั่งซื้อในหน้าเว็บแล้ว (ตรวจสอบเมนู/รหัสใน /api/coffee)';
 }
 
 function bindEvents() {
