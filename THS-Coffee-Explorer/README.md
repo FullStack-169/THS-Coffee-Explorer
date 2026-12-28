@@ -16,13 +16,15 @@
    npm start
 3. เปิด http://localhost:3000 (หน้าเว็บ) และ http://localhost:3000/admin (หน้าหลังบ้าน)
 4. ทดสอบเบื้องต้น (ขณะที่ server รันอยู่): npm run smoke
-ฟีเจอร์หลัก
+
+## ฟีเจอร์หลัก
 • แสดงเมนูกาแฟ (ตารางและการ์ดเมนูแนะนำ) จาก REST API
 • สั่งกาแฟ: เลือกเมนูลงตะกร้า ส่งออเดอร์ แล้วรับหมายเลขคิว (ราคารวมคำนวณที่ฝั่ง backend)
 • ติดตามคิว: ตารางคิวอัปเดตทุก 5 วินาที และไฮไลต์คิวของตัวเอง
 • จองโต๊ะ: เลือกวัน-เวลา จำนวนคน โซนที่นั่ง พร้อมตรวจข้อมูลทั้งหน้าบ้านและหลังบ้าน
 • หน้า Admin (/admin): เปลี่ยนสถานะออเดอร์ ยืนยัน/ยกเลิกการจอง และตั้งเมนูพร้อมเสิร์ฟ/หมดชั่วคราว
-โครงสร้างโฟลเดอร์
+
+## โครงสร้างโฟลเดอร์
 • backend/: Node.js + Express API (src/server.js, src/routes/coffee.js, src/routes/orders.js, data/*.json)
 • frontend/: coffee.html (+ coffee-script.js, order-script.js), admin.html (+ admin.js), styles.css (เรียก API ด้วย fetch)
 • docs/: Data Dictionary, Learning Journey Dataset, Reasoning Trace
