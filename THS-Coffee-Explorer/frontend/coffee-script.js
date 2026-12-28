@@ -1,11 +1,9 @@
 const COFFEE_ENDPOINTS = [
-  '/api/coffees',
   '/api/coffee',
-  '/coffees',
   '../backend/data/coffee.json'
 ];
 
-const ORDER_ENDPOINTS = ['/api/orders', '/orders'];
+const ORDER_ENDPOINTS = ['/api/orders'];
 
 const FALLBACK_COFFEES = [
   {
