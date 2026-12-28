@@ -9,93 +9,123 @@
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a class="brand" href="./coffee.html">
-        <span class="brand-icon" aria-hidden="true">☕</span>
-        <span>THS COFFEE EXPLORER</span>
-      </a>
+      <a class="brand" href="./coffee.html">THS COFFEE EXPLORER</a>
       <nav class="nav-links" aria-label="เมนูหลัก">
         <a href="./coffee.html" class="active">สำรวจร้านกาแฟ</a>
-        <a href="./order-script.js" data-nav="order">สั่งเครื่องดื่ม (Order)</a>
-        <a href="./admin.html">ระบบแอดมิน (Admin)</a>
+        <a href="#order-section" data-nav="order">สั่งเครื่องดื่ม (Order)</a>
+        <a href="./admin.html" data-nav="admin">ระบบแอดมิน (Admin)</a>
         <a href="./coffee.html#quick-order">ประวัติการสั่งซื้อ</a>
       </nav>
     </div>
   </header>
 
-  <section class="hero">
-    <div class="hero-overlay">
-      <div class="container hero-content">
-        <h1>THS Coffee Explorer</h1>
-        <p class="hero-subtitle">ค้นหาและสำรวจร้านกาแฟรสชาติเยี่ยมในกรุงเทพฯ และปริมณฑล</p>
+  <main class="container main-layout">
+    <section class="catalog-column" aria-label="สำรวจร้านกาแฟ">
+      <form class="search-bar" id="searchForm" role="search">
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="ค้นหาชื่อร้าน, เมนู หรือย่าน..."
+          aria-label="ค้นหาชื่อร้าน, เมนู หรือย่าน"
+        />
+        <select id="areaFilter" aria-label="กรองตามย่าน">
+          <option value="all">All Areas</option>
+          <option value="กรุงเทพฯ">กรุงเทพฯ</option>
+        </select>
+        <select id="sortFilter" aria-label="เรียงลำดับ">
+          <option value="default">เรตติ้ง/ราคา</option>
+          <option value="price-asc">ราคาน้อยไปมาก</option>
+          <option value="price-desc">ราคามากไปน้อย</option>
+        </select>
+        <button type="submit">ค้นหา</button>
+      </form>
 
-        <form id="search-form" class="search-bar" autocomplete="off">
-          <input
-            id="search-input"
-            type="search"
-            placeholder="ค้นหาชื่อร้าน, เมนู หรือย่าน..."
-            aria-label="ค้นหาชื่อร้าน เมนู หรือย่าน"
-          />
+      <div class="category-pills" id="categoryPills">
+        <button type="button" class="pill active" data-category="all">ทั้งหมด</button>
+        <button type="button" class="pill" data-category="Coffee">Specialty Coffee</button>
+        <button type="button" class="pill" data-category="Slow Bar">Slow Bar</button>
+        <button type="button" class="pill" data-category="Cafe & Bakery">Cafe &amp; Bakery</button>
+        <button type="button" class="pill" data-category="Co-Working">Co-Working</button>
+      </div>
 
-          <select id="area-select" aria-label="ย่าน/พื้นที่">
-            <option value="">All Areas</option>
-            <option value="อารีย์">อารีย์</option>
-            <option value="เอกมัย">เอกมัย</option>
-            <option value="สุขุมวิท">สุขุมวิท</option>
-            <option value="ลาดพร้าว">ลาดพร้าว</option>
-          </select>
+      <p class="result-count" id="resultCount">พบร้านกาแฟ 0 ร้าน</p>
+      <div class="shop-grid" id="shopGrid"></div>
+    </section>
 
-          <select id="sort-select" aria-label="เรตติ้ง/ราคา">
-            <option value="">เรตติ้ง/ราคา</option>
-            <option value="rating-desc">เรตติ้งสูงสุด</option>
-            <option value="price-asc">ราคาต่ำ → สูง</option>
-            <option value="price-desc">ราคาสูง → ต่ำ</option>
-          </select>
+    <aside class="side-column">
+      <section class="card" id="quick-order">
+        <h2>ออเดอร์ด่วน / จองโต๊ะ</h2>
+        <form id="quickOrderForm" novalidate>
+          <label for="quickShopSelect">เลือกร้านกาแฟ</label>
+          <select id="quickShopSelect"></select>
 
-          <button type="submit" class="btn-search">ค้นหา</button>
+          <label for="quickMenuInput">เมนู / รายการ</label>
+          <input id="quickMenuInput" type="text" placeholder="เช่น Iced Latte" />
+
+          <label for="quickNoteInput">จำนวน / หมายเหตุ</label>
+          <input id="quickNoteInput" type="text" placeholder="เช่น 1 แก้ว หรือ จองโต๊ะ 2 ที่" />
+
+          <button type="submit" class="btn-primary">ยืนยันสั่งซื้อ (Order now)</button>
+          <p class="status-text" id="quickOrderStatus" aria-live="polite"></p>
         </form>
+
+        <div class="recent-orders">
+          <h3>คำสั่งซื้อล่าสุด</h3>
+          <ul id="recentOrdersList"></ul>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <section class="container order-workspace" id="order-section" aria-label="ระบบสั่งกาแฟและติดตามคิว">
+    <div class="card">
+      <h2>เมนูสำหรับสั่งกาแฟ</h2>
+      <div id="order-menu" class="menu-grid"></div>
+    </div>
+
+    <div class="order-grid">
+      <div class="card">
+        <h3>ตะกร้าสินค้า</h3>
+        <ul id="cart-list" class="cart-list"></ul>
+        <p class="cart-total-row">ยอดรวม: <strong id="cart-total">0</strong> บาท</p>
+        <p class="error-text" id="cartError" role="alert"></p>
+
+        <form id="orderForm" novalidate>
+          <label for="order-name">ชื่อผู้สั่ง</label>
+          <input id="order-name" name="customerName" type="text" required />
+          <small class="error-text" id="orderNameError"></small>
+
+          <label for="order-note">หมายเหตุ</label>
+          <input id="order-note" name="note" type="text" placeholder="หวานน้อย, ไม่เอาน้ำแข็ง" />
+
+          <label class="checkbox-row">
+            <input id="order-takeaway" name="takeaway" type="checkbox" />
+            <span>รับกลับบ้าน (Takeaway)</span>
+          </label>
+
+          <button type="submit" class="btn-primary">ส่งออเดอร์</button>
+          <div class="order-result" id="order-result" hidden></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>คิวที่กำลังดำเนินการ</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>คิว</th>
+                <th>ผู้สั่ง</th>
+                <th>รายการ</th>
+                <th>สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="queue-table-body"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </section>
-
-  <main class="container main-layout">
-    <section class="catalog-column">
-      <div id="category-chips" class="chips" role="tablist" aria-label="หมวดหมู่ร้าน">
-        <button type="button" class="chip active" data-category="">ทั้งหมด</button>
-        <button type="button" class="chip" data-category="Specialty Coffee">Specialty Coffee</button>
-        <button type="button" class="chip" data-category="Slow Bar">Slow Bar</button>
-        <button type="button" class="chip" data-category="Cafe & Bakery">Cafe &amp; Bakery</button>
-        <button type="button" class="chip" data-category="Co-Working">Co-Working</button>
-      </div>
-
-      <div id="status-banner" class="status-banner" role="status" aria-live="polite"></div>
-
-      <div id="coffee-grid" class="coffee-grid"></div>
-    </section>
-
-    <aside id="quick-order" class="quick-order-card" aria-label="ออเดอร์ด่วน">
-      <h2>ออเดอร์ด่วน / จองโต๊ะ</h2>
-
-      <form id="quick-order-form">
-        <label class="field-label" for="order-coffee-select">เลือกร้านกาแฟ</label>
-        <select id="order-coffee-select" required></select>
-
-        <label class="field-label" for="order-menu-input">เมนู / รายการ</label>
-        <input id="order-menu-input" type="text" placeholder="เช่น Iced Latte" required />
-
-        <label class="field-label" for="order-qty-input">จำนวน / หมายเหตุ</label>
-        <input id="order-qty-input" type="text" placeholder="เช่น 1 แก้ว หรือ จองโต๊ะ 2 ที่" />
-
-        <button type="submit" class="btn-order">ยืนยันสั่งซื้อ (Order now)</button>
-      </form>
-
-      <div id="order-feedback" class="order-feedback" aria-live="polite"></div>
-
-      <div class="recent-orders-box">
-        <h3>คำสั่งซื้อล่าสุด</h3>
-        <ul id="recent-orders-list" class="recent-orders-list"></ul>
-      </div>
-    </aside>
-  </main>
 
   <footer class="footer">
     <div class="container">
@@ -103,6 +133,6 @@
     </div>
   </footer>
 
-  <script src="./coffee-script.js"></script>
+  <script src="./order-script.js" defer></script>
 </body>
 </html>
