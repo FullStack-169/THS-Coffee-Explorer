@@ -1,7 +1,5 @@
-// หน้า Admin: ดูและจัดการออเดอร์ การจองโต๊ะ และสถานะเมนู
 const API = '/api';
 const REFRESH_MS = 5000;
-
 const ORDER_FLOW = ['รอคิว', 'กำลังทำ', 'พร้อมรับ', 'รับแล้ว'];
 const FINAL = ['รับแล้ว', 'ยกเลิก'];
 
@@ -16,7 +14,6 @@ function refreshAll() {
   loadMenu();
 }
 
-// สร้างแถวตารางด้วย textContent (กัน HTML แปลกๆ จากข้อมูลที่ลูกค้ากรอก)
 function addRow(tbody, cells) {
   const tr = document.createElement('tr');
   cells.forEach((c) => {
@@ -53,7 +50,7 @@ async function patchStatus(url, status) {
       body: JSON.stringify({ status })
     });
     if (!res.ok) {
-      const err = await res.json();
+      const err = await res.json().catch(() => ({}));
       alert(err.message || 'อัปเดตไม่สำเร็จ');
     }
   } catch (err) {
@@ -62,14 +59,12 @@ async function patchStatus(url, status) {
   refreshAll();
 }
 
-// ---------- ออเดอร์ ----------
 async function loadOrders() {
   const tbody = document.getElementById('admin-orders');
-  const orders = await (await fetch(`${API}/orders`)).json();
-  tbody.textContent = '';
-  if (orders.length === 0) return addRow(tbody, ['ยังไม่มีออเดอร์', '', '', '', '', '']);
-
-  // ออเดอร์ที่ยังไม่จบขึ้นก่อน แล้วเรียงตามเลขคิว
+  const res = await fetch(`${API}/orders`);
+  if (!res.ok) return;
+  const orders = await res.json();
+  
   orders.sort((a, b) => FINAL.includes(a.status) - FINAL.includes(b.status) || a.queueNumber - b.queueNumber);
 
   orders.forEach((o) => {
@@ -88,10 +83,11 @@ async function loadOrders() {
   });
 }
 
-// ---------- จองโต๊ะ ----------
 async function loadBookings() {
   const tbody = document.getElementById('admin-bookings');
-  const bookings = await (await fetch(`${API}/coffee/bookings`)).json();
+  const res = await fetch(`${API}/coffee/bookings`);
+  if (!res.ok) return;
+  const bookings = await res.json();
   tbody.textContent = '';
   if (bookings.length === 0) return addRow(tbody, ['ยังไม่มีการจอง', '', '', '', '', '', '', '']);
 
@@ -106,10 +102,11 @@ async function loadBookings() {
   });
 }
 
-// ---------- เมนู ----------
 async function loadMenu() {
   const tbody = document.getElementById('admin-menu');
-  const menu = await (await fetch(`${API}/coffee`)).json();
+  const res = await fetch(`${API}/coffee`);
+  if (!res.ok) return;
+  const menu = await res.json();
   tbody.textContent = '';
   menu.forEach((m) => {
     const available = m.status === 'พร้อมเสิร์ฟ';
