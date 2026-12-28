@@ -4,6 +4,14 @@ const ORDERS_URL = '/api/orders';
 const QUEUE_REFRESH_MS = 5000;
 const MY_QUEUE_KEY = 'myQueueNumbers';
 
+const STATUS_CLASS_MAP = {
+  รอคิว: 'queued',
+  กำลังทำ: 'making',
+  พร้อมรับ: 'ready',
+  รับแล้ว: 'done',
+  ยกเลิก: 'cancelled'
+};
+
 let menuItems = [];
 const cart = new Map(); // menuId -> quantity
 
@@ -20,7 +28,8 @@ async function loadMenuForOrder() {
   try {
     const res = await fetch(MENU_URL);
     if (!res.ok) throw new Error('โหลดเมนูไม่สำเร็จ');
-    menuItems = await res.json();
+    const data = await res.json();
+    menuItems = Array.isArray(data) ? data : [];
     renderOrderMenu();
     renderCart();
   } catch (err) {
@@ -32,19 +41,22 @@ function renderOrderMenu() {
   const box = document.getElementById('order-menu');
   if (!box) return;
   box.textContent = '';
+
   menuItems.forEach((item) => {
     const available = item.status === 'พร้อมเสิร์ฟ';
     const card = document.createElement('article');
 
     const title = document.createElement('h4');
     title.textContent = item.name;
+
     const info = document.createElement('p');
     info.textContent = `${item.category} · ${item.price} บาท`;
+
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = available ? 'เพิ่มลงตะกร้า' : 'หมดชั่วคราว';
     btn.disabled = !available;
-    btn.addEventListener('click', () => changeQty(item.id, 1));
+    btn.addEventListener('click', () => changeQty(Number(item.id), 1));
 
     card.append(title, info, btn);
     box.appendChild(card);
@@ -53,9 +65,10 @@ function renderOrderMenu() {
 
 // ---------- ตะกร้า ----------
 function changeQty(menuId, delta) {
-  const next = (cart.get(menuId) || 0) + delta;
-  if (next <= 0) cart.delete(menuId);
-  else if (next <= 10) cart.set(menuId, next);
+  const id = Number(menuId);
+  const next = (cart.get(id) || 0) + delta;
+  if (next <= 0) cart.delete(id);
+  else if (next <= 10) cart.set(id, next);
   renderCart();
 }
 
@@ -74,18 +87,20 @@ function renderCart() {
   }
 
   cart.forEach((qty, menuId) => {
-    const item = menuItems.find((m) => m.id === menuId);
+    const item = menuItems.find((m) => Number(m.id) === Number(menuId));
     if (!item) return;
-    total += item.price * qty;
+    const price = Number(item.price) || 0;
+    total += price * qty;
 
     const li = document.createElement('li');
     const name = document.createElement('span');
-    name.textContent = `${item.name} × ${qty} = ${item.price * qty} บาท`;
+    name.textContent = `${item.name} × ${qty} = ${price * qty} บาท`;
 
     const minus = document.createElement('button');
     minus.type = 'button';
     minus.textContent = '−';
     minus.addEventListener('click', () => changeQty(menuId, -1));
+
     const plus = document.createElement('button');
     plus.type = 'button';
     plus.textContent = '+';
@@ -104,29 +119,31 @@ async function submitOrder(e) {
   const nameInput = document.getElementById('order-name');
   const nameError = document.getElementById('orderNameError');
   const cartError = document.getElementById('cartError');
+  const noteInput = document.getElementById('order-note');
+  const takeawayInput = document.getElementById('order-takeaway');
   let isValid = true;
 
-  if (nameInput.value.trim() === '') {
-    nameError.textContent = 'กรุณากรอกชื่อผู้สั่ง';
-    nameInput.classList.add('invalid');
+  if (!nameInput || nameInput.value.trim() === '') {
+    if (nameError) nameError.textContent = 'กรุณากรอกชื่อผู้สั่ง';
+    if (nameInput) nameInput.classList.add('invalid');
     isValid = false;
   } else {
-    nameError.textContent = '';
+    if (nameError) nameError.textContent = '';
     nameInput.classList.remove('invalid');
   }
 
   if (cart.size === 0) {
-    cartError.textContent = 'กรุณาเลือกเมนูอย่างน้อย 1 รายการ';
+    if (cartError) cartError.textContent = 'กรุณาเลือกเมนูอย่างน้อย 1 รายการ';
     isValid = false;
-  } else {
+  } else if (cartError) {
     cartError.textContent = '';
   }
   if (!isValid) return;
 
   const body = {
     customerName: nameInput.value.trim(),
-    note: document.getElementById('order-note').value.trim(),
-    takeaway: document.getElementById('order-takeaway').checked,
+    note: noteInput ? noteInput.value.trim() : '',
+    takeaway: takeawayInput ? Boolean(takeawayInput.checked) : false,
     items: [...cart.entries()].map(([menuId, quantity]) => ({ menuId, quantity }))
   };
 
@@ -136,33 +153,38 @@ async function submitOrder(e) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
-    const result = await res.json();
+    const result = await res.json().catch(() => ({}));
     if (!res.ok) {
-      cartError.textContent = result.message || 'สั่งซื้อไม่สำเร็จ';
+      if (cartError) cartError.textContent = result.message || 'สั่งซื้อไม่สำเร็จ';
       return;
     }
-    showOrderResult(result.data);
-    saveMyQueue(result.data.queueNumber);
+
+    const created = result.data || result;
+    showOrderResult(created);
+    if (created && created.queueNumber != null) saveMyQueue(created.queueNumber);
+
     cart.clear();
     renderCart();
-    document.getElementById('orderForm').reset();
+    e.currentTarget.reset();
     loadQueue();
   } catch (err) {
     console.error(err);
-    cartError.textContent = 'ไม่สามารถเชื่อมต่อ Server ได้';
+    if (cartError) cartError.textContent = 'ไม่สามารถเชื่อมต่อ Server ได้';
   }
 }
 
 function showOrderResult(order) {
   const box = document.getElementById('order-result');
+  if (!box || !order) return;
   box.hidden = false;
-  box.textContent = `สั่งสำเร็จ! คิวของคุณคือ ${order.queueNumber} (ยอดรวม ${order.totalPrice} บาท)`;
+  box.textContent = `สั่งสำเร็จ! คิวของคุณคือ ${order.queueNumber ?? '-'} (ยอดรวม ${order.totalPrice ?? 0} บาท)`;
 }
 
 // จำหมายเลขคิวของตัวเองไว้ในเบราว์เซอร์ เพื่อไฮไลต์ในตารางคิว
 function getMyQueues() {
   try {
-    return JSON.parse(localStorage.getItem(MY_QUEUE_KEY)) || [];
+    const parsed = JSON.parse(localStorage.getItem(MY_QUEUE_KEY));
+    return Array.isArray(parsed) ? parsed : [];
   } catch (err) {
     return [];
   }
@@ -170,9 +192,10 @@ function getMyQueues() {
 
 function saveMyQueue(queueNumber) {
   try {
-    localStorage.setItem(MY_QUEUE_KEY, JSON.stringify([...getMyQueues(), queueNumber].slice(-10)));
+    const next = [...getMyQueues(), queueNumber].slice(-10);
+    localStorage.setItem(MY_QUEUE_KEY, JSON.stringify(next));
   } catch (err) {
-    // ถ้าเบราว์เซอร์ไม่ให้ใช้ localStorage ก็แค่ไม่ไฮไลต์
+    // ข้ามได้หากเบราว์เซอร์บล็อก localStorage
   }
 }
 
@@ -184,7 +207,8 @@ async function loadQueue() {
     const res = await fetch(ORDERS_URL);
     if (!res.ok) throw new Error('โหลดคิวไม่สำเร็จ');
     const orders = await res.json();
-    const active = orders.filter((o) => o.status !== 'รับแล้ว' && o.status !== 'ยกเลิก');
+    const list = Array.isArray(orders) ? orders : [];
+    const active = list.filter((o) => o.status !== 'รับแล้ว' && o.status !== 'ยกเลิก');
     const mine = getMyQueues();
 
     tbody.textContent = '';
@@ -201,16 +225,20 @@ async function loadQueue() {
     active.forEach((o) => {
       const tr = document.createElement('tr');
       if (mine.includes(o.queueNumber)) tr.className = 'my-queue';
-      const summary = o.items.map((i) => `${i.drinkName} × ${i.quantity}`).join(', ');
+
+      const items = Array.isArray(o.items) ? o.items : [];
+      const summary = items.map((i) => `${i.drinkName} × ${i.quantity}`).join(', ');
 
       [o.queueNumber, o.customerName, summary].forEach((text) => {
         const td = document.createElement('td');
         td.textContent = text;
         tr.appendChild(td);
       });
+
       const statusTd = document.createElement('td');
       const badge = document.createElement('span');
-      badge.className = `badge status-${o.status}`;
+      const slug = STATUS_CLASS_MAP[o.status] || 'default';
+      badge.className = `badge status-${slug}`;
       badge.textContent = o.status;
       statusTd.appendChild(badge);
       tr.appendChild(statusTd);
