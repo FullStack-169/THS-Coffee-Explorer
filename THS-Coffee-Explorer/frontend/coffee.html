@@ -1,150 +1,108 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Coffee House Explorer</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THS Coffee Explorer</title>
+  <link rel="stylesheet" href="./styles.css" />
 </head>
-<body class="coffee-theme">
-
-  <header>
-    <h1>☕ Coffee House Explorer</h1>
-    <p>ระบบจัดการเมนูและจองโต๊ะสำหรับร้านกาแฟ สไตล์มินิมอล</p>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="./coffee.html">
+        <span class="brand-icon" aria-hidden="true">☕</span>
+        <span>THS COFFEE EXPLORER</span>
+      </a>
+      <nav class="nav-links" aria-label="เมนูหลัก">
+        <a href="./coffee.html" class="active">สำรวจร้านกาแฟ</a>
+        <a href="./order-script.js" data-nav="order">สั่งเครื่องดื่ม (Order)</a>
+        <a href="./admin.html">ระบบแอดมิน (Admin)</a>
+        <a href="./coffee.html#quick-order">ประวัติการสั่งซื้อ</a>
+      </nav>
+    </div>
   </header>
 
-  <nav>
-    <ul>
-      <li><a href="#menu-catalog">ตารางเมนูกาแฟ</a></li>
-      <li><a href="#order-section">สั่งกาแฟ</a></li>
-      <li><a href="#queue-board">ติดตามคิว</a></li>
-      <li><a href="#recommended-menu">เมนูแนะนำ</a></li>
-      <li><a href="#book-table">จองโต๊ะ</a></li>
-    </ul>
-  </nav>
+  <section class="hero">
+    <div class="hero-overlay">
+      <div class="container hero-content">
+        <h1>THS Coffee Explorer</h1>
+        <p class="hero-subtitle">ค้นหาและสำรวจร้านกาแฟรสชาติเยี่ยมในกรุงเทพฯ และปริมณฑล</p>
 
-  <main>
-    <section id="menu-catalog">
-      <h2>ตารางรายการเมนูกาแฟ (ดึงข้อมูลด้วย Fetch)</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>ชื่อเมนู</th>
-            <th>ประเภท</th>
-            <th>ราคา (บาท)</th>
-            <th>สถานะ</th>
-          </tr>
-        </thead>
-        <tbody id="coffee-table-body">
-          <!-- ข้อมูลจะถูกโหลดมาจาก coffee.json -->
-        </tbody>
-      </table>
+        <form id="search-form" class="search-bar" autocomplete="off">
+          <input
+            id="search-input"
+            type="search"
+            placeholder="ค้นหาชื่อร้าน, เมนู หรือย่าน..."
+            aria-label="ค้นหาชื่อร้าน เมนู หรือย่าน"
+          />
 
-      <h3>เมนูแนะนำประจำเดือน</h3>
-      <div id="coffee-grid" class="book-grid">
-        <!-- การ์ดจะถูกสร้างจาก coffee.json -->
-      </div>
-    </section>
-
-    <section id="order-section">
-      <h2>สั่งกาแฟ (รับหมายเลขคิว)</h2>
-      <div id="order-menu" class="book-grid">
-        <!-- การ์ดเมนูพร้อมปุ่มเพิ่มลงตะกร้า จะถูกสร้างจาก order-script.js -->
-      </div>
-
-      <div class="cart-box">
-        <h3>🛒 ตะกร้าของฉัน</h3>
-        <ul id="cart-list" class="cart-list"></ul>
-        <p class="cart-total">รวมทั้งหมด: <strong id="cart-total">0</strong> บาท</p>
-
-        <form id="orderForm" novalidate>
-          <div class="form-group">
-            <label for="order-name">ชื่อผู้สั่ง *</label>
-            <input type="text" id="order-name" name="order-name">
-            <small class="error-message" id="orderNameError"></small>
-          </div>
-          <div class="form-group">
-            <label for="order-note">หมายเหตุ (เช่น หวานน้อย)</label>
-            <input type="text" id="order-note" name="order-note">
-          </div>
-          <div class="form-group">
-            <label>
-              <input type="checkbox" id="order-takeaway">
-              รับกลับบ้าน (Takeaway)
-            </label>
-          </div>
-          <small class="error-message" id="cartError"></small>
-          <button type="submit">ยืนยันการสั่งซื้อ</button>
-        </form>
-        <div id="order-result" class="order-result" hidden></div>
-      </div>
-    </section>
-
-    <section id="queue-board">
-      <h2>ติดตามคิว <small class="queue-hint">(อัปเดตอัตโนมัติทุก 5 วินาที)</small></h2>
-      <table>
-        <thead>
-          <tr>
-            <th>คิวที่</th>
-            <th>ชื่อ</th>
-            <th>รายการ</th>
-            <th>สถานะ</th>
-          </tr>
-        </thead>
-        <tbody id="queue-table-body">
-          <!-- ข้อมูลจะถูกโหลดจาก /api/orders -->
-        </tbody>
-      </table>
-    </section>
-
-    <section id="book-table">
-      <h2>แบบฟอร์มจองโต๊ะ</h2>
-      <form id="bookingForm" novalidate>
-        <div class="form-group">
-          <label for="customer-name">ชื่อผู้จอง *</label>
-          <input type="text" id="customer-name" name="customer-name">
-          <small class="error-message" id="nameError"></small>
-        </div>
-        <div class="form-group">
-          <label for="phone">เบอร์โทรศัพท์ *</label>
-          <input type="tel" id="phone" name="phone" placeholder="เช่น 0812345678">
-          <small class="error-message" id="phoneError"></small>
-        </div>
-        <div class="form-group">
-          <label for="booking-date">วันที่และเวลาที่ต้องการเข้าใช้บริการ *</label>
-          <input type="datetime-local" id="booking-date" name="booking-date">
-          <small class="error-message" id="dateError"></small>
-        </div>
-        <div class="form-group">
-          <label for="guests">จำนวนคน *</label>
-          <input type="number" id="guests" name="guests" min="1" max="20" value="1">
-          <small class="error-message" id="guestsError"></small>
-        </div>
-        <div class="form-group">
-          <label for="seat-zone">โซนที่ต้องการนั่ง</label>
-          <select id="seat-zone" name="seat-zone">
-            <option value="indoor">โซนปรับอากาศ (Indoor)</option>
-            <option value="outdoor">โซนรับลมธรรมชาติ (Outdoor)</option>
-            <option value="bar">โซนเคาน์เตอร์บาร์ (Bar Zone)</option>
+          <select id="area-select" aria-label="ย่าน/พื้นที่">
+            <option value="">All Areas</option>
+            <option value="อารีย์">อารีย์</option>
+            <option value="เอกมัย">เอกมัย</option>
+            <option value="สุขุมวิท">สุขุมวิท</option>
+            <option value="ลาดพร้าว">ลาดพร้าว</option>
           </select>
-        </div>
-        <div class="form-group">
-          <label for="note-content">หมายเหตุเพิ่มเติม / สั่งเมนูล่วงหน้า *</label>
-          <textarea id="note-content" name="note-content" rows="4"></textarea>
-          <small class="error-message" id="contentError"></small>
-        </div>
-        <div class="form-group">
-          <label>
-            <input type="checkbox" id="takeaway" name="takeaway" value="yes">
-            รับกลับบ้าน (Takeaway)
-          </label>
-        </div>
-        <button type="submit">ยืนยันการจองโต๊ะ</button>
-      </form>
+
+          <select id="sort-select" aria-label="เรตติ้ง/ราคา">
+            <option value="">เรตติ้ง/ราคา</option>
+            <option value="rating-desc">เรตติ้งสูงสุด</option>
+            <option value="price-asc">ราคาต่ำ → สูง</option>
+            <option value="price-desc">ราคาสูง → ต่ำ</option>
+          </select>
+
+          <button type="submit" class="btn-search">ค้นหา</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <main class="container main-layout">
+    <section class="catalog-column">
+      <div id="category-chips" class="chips" role="tablist" aria-label="หมวดหมู่ร้าน">
+        <button type="button" class="chip active" data-category="">ทั้งหมด</button>
+        <button type="button" class="chip" data-category="Specialty Coffee">Specialty Coffee</button>
+        <button type="button" class="chip" data-category="Slow Bar">Slow Bar</button>
+        <button type="button" class="chip" data-category="Cafe & Bakery">Cafe &amp; Bakery</button>
+        <button type="button" class="chip" data-category="Co-Working">Co-Working</button>
+      </div>
+
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite"></div>
+
+      <div id="coffee-grid" class="coffee-grid"></div>
     </section>
+
+    <aside id="quick-order" class="quick-order-card" aria-label="ออเดอร์ด่วน">
+      <h2>ออเดอร์ด่วน / จองโต๊ะ</h2>
+
+      <form id="quick-order-form">
+        <label class="field-label" for="order-coffee-select">เลือกร้านกาแฟ</label>
+        <select id="order-coffee-select" required></select>
+
+        <label class="field-label" for="order-menu-input">เมนู / รายการ</label>
+        <input id="order-menu-input" type="text" placeholder="เช่น Iced Latte" required />
+
+        <label class="field-label" for="order-qty-input">จำนวน / หมายเหตุ</label>
+        <input id="order-qty-input" type="text" placeholder="เช่น 1 แก้ว หรือ จองโต๊ะ 2 ที่" />
+
+        <button type="submit" class="btn-order">ยืนยันสั่งซื้อ (Order now)</button>
+      </form>
+
+      <div id="order-feedback" class="order-feedback" aria-live="polite"></div>
+
+      <div class="recent-orders-box">
+        <h3>คำสั่งซื้อล่าสุด</h3>
+        <ul id="recent-orders-list" class="recent-orders-list"></ul>
+      </div>
+    </aside>
   </main>
 
-  <script src="coffee-script.js"></script>
-  <script src="order-script.js"></script>
+  <footer class="footer">
+    <div class="container">
+      THS Coffee Explorer © 2026 - CS369 Full Stack Project | Backend JSON DB API
+    </div>
+  </footer>
+
+  <script src="./coffee-script.js"></script>
 </body>
 </html>
