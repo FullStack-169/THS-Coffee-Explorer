@@ -1,134 +1,276 @@
-const COFFEE_API_URL = '/api/coffee';
-const BOOKING_API_URL = '/api/coffee/bookings';
+const COFFEE_ENDPOINTS = [
+  '/api/coffees',
+  '/api/coffee',
+  '/coffees',
+  '../backend/data/coffee.json'
+];
 
-document.addEventListener('DOMContentLoaded', () => {
-  fetchCoffeeData();
-  setupBookingValidation();
-});
+const ORDER_ENDPOINTS = ['/api/orders', '/orders'];
 
-// ดึงข้อมูลเมนูกาแฟจาก Backend
-async function fetchCoffeeData() {
-  try {
-    const res = await fetch(COFFEE_API_URL);
-    if (!res.ok) throw new Error('ไม่สามารถดึงข้อมูลกาแฟได้');
-    const data = await res.json();
-    renderCoffeeTable(data);
-    renderCoffeeGrid(data);
-  } catch (err) {
-    console.error('Fetch error:', err);
+const FALLBACK_COFFEES = [
+  {
+    id: 'cafe-roasters',
+    name: 'Cafe Roasters',
+    area: 'อารีย์',
+    category: 'Specialty Coffee',
+    rating: 4.8,
+    reviews: 120,
+    price: 110,
+    isOpen: true,
+    image: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=60',
+    featuredMenu: 'Iced Latte'
+  },
+  {
+    id: 'espresso-lab',
+    name: 'Espresso Lab',
+    area: 'สุขุมวิท',
+    category: 'Specialty Coffee',
+    rating: 4.7,
+    reviews: 85,
+    price: 95,
+    isOpen: true,
+    image: 'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=800&q=60',
+    featuredMenu: 'Americano'
+  },
+  {
+    id: 'slow-and-steady',
+    name: 'Slow & Steady',
+    area: 'เอกมัย',
+    category: 'Slow Bar',
+    rating: 4.9,
+    reviews: 94,
+    price: 140,
+    isOpen: true,
+    image: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=800&q=60',
+    featuredMenu: 'Hand Drip'
+  },
+  {
+    id: 'the-bean-corner',
+    name: 'The Bean Corner',
+    area: 'ลาดพร้าว',
+    category: 'Cafe & Bakery',
+    rating: 4.5,
+    reviews: 52,
+    price: 105,
+    isOpen: true,
+    image: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=800&q=60',
+    featuredMenu: 'Croissant & Latte'
   }
+];
+
+const state = {
+  coffees: [],
+  query: '',
+  area: '',
+  category: '',
+  sort: '',
+  orders: []
+};
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-function renderCoffeeTable(items) {
-  const tbody = document.getElementById('coffee-table-body');
-  if (!tbody) return;
-  tbody.innerHTML = items.map(item => `
-    <tr>
-      <td>${item.name}</td>
-      <td>${item.category}</td>
-      <td>${item.price}</td>
-      <td>${item.status}</td>
-    </tr>
-  `).join('');
+function normalizeCoffeeList(payload) {
+  const list = Array.isArray(payload) ? payload : payload?.data || payload?.coffees || [];
+  return list.map((item, idx) => ({
+    id: item.id ?? `coffee-${idx + 1}`,
+    name: item.name ?? item.title ?? `ร้านกาแฟ #${idx + 1}`,
+    area: item.area ?? item.district ?? 'กรุงเทพฯ',
+    category: item.category ?? 'Specialty Coffee',
+    rating: Number(item.rating ?? 4.5),
+    reviews: Number(item.reviews ?? item.reviewCount ?? 10),
+    price: Number(item.price ?? item.avgPrice ?? 100),
+    isOpen: item.isOpen !== false,
+    image:
+      item.image ||
+      'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=60',
+    featuredMenu: item.featuredMenu || item.menu?.[0]?.name || 'Iced Latte'
+  }));
 }
 
-function renderCoffeeGrid(items) {
+async function fetchFirstOk(urls) {
+  for (const url of urls) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      return await res.json();
+    } catch (_) {
+      // ลอง endpoint ถัดไป
+    }
+  }
+  return null;
+}
+
+function getFilteredCoffees() {
+  const q = state.query.trim().toLowerCase();
+  const filtered = state.coffees.filter((c) => {
+    const matchQuery =
+      !q ||
+      c.name.toLowerCase().includes(q) ||
+      c.area.toLowerCase().includes(q) ||
+      c.category.toLowerCase().includes(q) ||
+      c.featuredMenu.toLowerCase().includes(q);
+    const matchArea = !state.area || c.area.includes(state.area);
+    const matchCategory = !state.category || c.category === state.category;
+    return matchQuery && matchArea && matchCategory;
+  });
+
+  if (state.sort === 'rating-desc') filtered.sort((a, b) => b.rating - a.rating);
+  if (state.sort === 'price-asc') filtered.sort((a, b) => a.price - b.price);
+  if (state.sort === 'price-desc') filtered.sort((a, b) => b.price - a.price);
+
+  return filtered;
+}
+
+function renderCoffees() {
   const grid = document.getElementById('coffee-grid');
-  if (!grid) return;
-  grid.innerHTML = items.map(item => `
-    <article>
-      <h4>${item.id}. ${item.name}</h4>
-      <p><strong>ประเภท:</strong> ${item.category}</p>
-      <p><strong>รายละเอียด:</strong> ${item.description}</p>
-      <p><strong>ส่วนผสมหลัก:</strong></p>
-      <ul>
-        ${(item.ingredients || []).map(ing => `<li>${ing}</li>`).join('')}
-      </ul>
-    </article>
-  `).join('');
-}
+  const banner = document.getElementById('status-banner');
+  const list = getFilteredCoffees();
 
-// ระบบตรวจสอบแบบฟอร์ม + ส่งข้อมูลไป Backend (POST)
-function setupBookingValidation() {
-  const form = document.getElementById('bookingForm');
-  if (!form) return;
+  banner.textContent = `พบร้านกาแฟ ${list.length} ร้าน`;
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const customerName = document.getElementById('customer-name');
-    const phone = document.getElementById('phone');
-    const date = document.getElementById('booking-date');
-    const zone = document.getElementById('seat-zone');
-    const note = document.getElementById('note-content');
-    const takeaway = document.getElementById('takeaway');
-    const guests = document.getElementById('guests');
+  if (!list.length) {
+    grid.innerHTML = '<p>ไม่พบร้านกาแฟตามเงื่อนไขที่เลือก ลองเปลี่ยนคำค้นหาหรือหมวดหมู่</p>';
+    return;
+  }
 
-    let isValid = true;
+  grid.innerHTML = list
+    .map(
+      (c) => `
+      <article class="coffee-card">
+        <img class="coffee-thumb" src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" loading="lazy" />
+        <div class="coffee-body">
+          <h3 class="coffee-title">${escapeHtml(c.name)} (${escapeHtml(c.area)})</h3>
+          <div class="coffee-meta">★ ${escapeHtml(c.rating.toFixed(1))} (${escapeHtml(c.reviews)} รีวิว) · ฿${escapeHtml(c.price)}</div>
+          <div class="coffee-meta">${escapeHtml(c.category)}</div>
+          ${c.isOpen ? '<span class="badge-open">เปิดบริการ</span>' : ''}
+          <button type="button" class="btn-card" data-select-coffee="${escapeHtml(c.id)}">
+            ดูเมนู &amp; จอง/สั่งซื้อ
+          </button>
+        </div>
+      </article>
+    `
+    )
+    .join('');
 
-    if (customerName.value.trim() === '') {
-      document.getElementById('nameError').textContent = 'กรุณากรอกชื่อผู้จอง';
-      customerName.classList.add('invalid');
-      isValid = false;
-    } else {
-      document.getElementById('nameError').textContent = '';
-      customerName.classList.remove('invalid');
-    }
-
-    const phonePattern = /^0\d{9}$/;
-    if (!phonePattern.test(phone.value.trim())) {
-      document.getElementById('phoneError').textContent = 'เบอร์โทรต้องมี 10 หลัก';
-      phone.classList.add('invalid');
-      isValid = false;
-    } else {
-      document.getElementById('phoneError').textContent = '';
-      phone.classList.remove('invalid');
-    }
-
-    if (date && date.value === '') {
-      document.getElementById('dateError').textContent = 'กรุณาเลือกวันและเวลา';
-      date.classList.add('invalid');
-      isValid = false;
-    } else if (date) {
-      document.getElementById('dateError').textContent = '';
-      date.classList.remove('invalid');
-    }
-
-    const guestCount = Number(guests ? guests.value : 1);
-    if (!Number.isInteger(guestCount) || guestCount < 1 || guestCount > 20) {
-      document.getElementById('guestsError').textContent = 'จำนวนคนต้องอยู่ระหว่าง 1-20';
-      guests.classList.add('invalid');
-      isValid = false;
-    } else if (guests) {
-      document.getElementById('guestsError').textContent = '';
-      guests.classList.remove('invalid');
-    }
-
-    if (isValid) {
-      try {
-        const res = await fetch(BOOKING_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            customerName: customerName.value.trim(),
-            phone: phone.value.trim(),
-            date: date ? date.value : '',
-            guests: guestCount,
-            zone: zone ? zone.value : '',
-            note: note ? note.value.trim() : '',
-            takeaway: takeaway ? takeaway.checked : false
-          })
-        });
-
-        if (res.ok) {
-          alert('ส่งคำขอจองโต๊ะเรียบร้อยแล้ว ร้านจะยืนยันการจองให้อีกครั้ง');
-          form.reset();
-        } else {
-          alert('เกิดข้อผิดพลาดในการบันทึกการจอง');
-        }
-      } catch (err) {
-        console.error('Error submitting booking:', err);
-        alert('ไม่สามารถเชื่อมต่อ Server หลังบ้านได้');
+  grid.querySelectorAll('[data-select-coffee]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-select-coffee');
+      const select = document.getElementById('order-coffee-select');
+      const menuInput = document.getElementById('order-menu-input');
+      const chosen = state.coffees.find((x) => String(x.id) === String(id));
+      if (select && chosen) {
+        select.value = String(chosen.id);
+        if (menuInput && !menuInput.value) menuInput.value = chosen.featuredMenu;
       }
-    }
+      document.getElementById('quick-order')?.scrollIntoView({ behavior: 'smooth' });
+    });
   });
 }
+
+function renderOrderSelect() {
+  const select = document.getElementById('order-coffee-select');
+  if (!select) return;
+  select.innerHTML = state.coffees
+    .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`)
+    .join('');
+}
+
+function renderRecentOrders() {
+  const ul = document.getElementById('recent-orders-list');
+  if (!ul) return;
+  if (!state.orders.length) {
+    ul.innerHTML = '<li>ยังไม่มีรายการสั่งซื้อล่าสุด</li>';
+    return;
+  }
+  ul.innerHTML = state.orders
+    .slice(-5)
+    .reverse()
+    .map(
+      (o) =>
+        `<li>• ${escapeHtml(o.coffeeName || o.coffeeId)} — ${escapeHtml(o.menu || o.item || 'ออเดอร์')}</li>`
+    )
+    .join('');
+}
+
+async function submitOrder(event) {
+  event.preventDefault();
+  const select = document.getElementById('order-coffee-select');
+  const menuInput = document.getElementById('order-menu-input');
+  const qtyInput = document.getElementById('order-qty-input');
+  const feedback = document.getElementById('order-feedback');
+
+  const coffeeId = select.value;
+  const coffee = state.coffees.find((c) => String(c.id) === String(coffeeId));
+  const payload = {
+    coffeeId,
+    coffeeName: coffee?.name || coffeeId,
+    menu: menuInput.value.trim(),
+    note: qtyInput.value.trim(),
+    createdAt: new Date().toISOString()
+  };
+
+  let saved = false;
+  for (const url of ORDER_ENDPOINTS) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        saved = true;
+        break;
+      }
+    } catch (_) {
+      // fallback ไปเก็บใน state หน้าเว็บ
+    }
+  }
+
+  state.orders.push(payload);
+  renderRecentOrders();
+  feedback.textContent = saved
+    ? 'บันทึกคำสั่งซื้อลงระบบเรียบร้อยแล้ว'
+    : 'บันทึกคำสั่งซื้อในหน้าเว็บแล้ว (ตรวจสอบ endpoint /api/orders เพิ่มเติม)';
+  menuInput.value = '';
+  qtyInput.value = '';
+}
+
+function bindEvents() {
+  document.getElementById('search-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    state.query = document.getElementById('search-input')?.value || '';
+    state.area = document.getElementById('area-select')?.value || '';
+    state.sort = document.getElementById('sort-select')?.value || '';
+    renderCoffees();
+  });
+
+  document.getElementById('category-chips')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    document.querySelectorAll('#category-chips .chip').forEach((el) => el.classList.remove('active'));
+    btn.classList.add('active');
+    state.category = btn.getAttribute('data-category') || '';
+    renderCoffees();
+  });
+
+  document.getElementById('quick-order-form')?.addEventListener('submit', submitOrder);
+}
+
+async function init() {
+  bindEvents();
+  const data = await fetchFirstOk(COFFEE_ENDPOINTS);
+  const normalized = normalizeCoffeeList(data);
+  state.coffees = normalized.length ? normalized : FALLBACK_COFFEES;
+  renderOrderSelect();
+  renderRecentOrders();
+  renderCoffees();
+}
+
+init();
