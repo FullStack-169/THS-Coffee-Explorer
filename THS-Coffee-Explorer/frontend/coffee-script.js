@@ -206,15 +206,28 @@ async function submitOrder(event) {
 
   const coffeeId = select.value;
   const coffee = state.coffees.find((c) => String(c.id) === String(coffeeId));
-  const payload = {
-    coffeeId,
-    coffeeName: coffee?.name || coffeeId,
-    menu: menuInput.value.trim(),
-    note: qtyInput.value.trim(),
-    createdAt: new Date().toISOString()
-  };
+  const rawNote = qtyInput.value.trim();
+  const parsedQty = Number.parseInt(rawNote, 10);
+  const quantity = Number.isInteger(parsedQty) && parsedQty > 0 ? parsedQty : 1;
+
+  const numericMenuId = Number(coffee?.id);
+  const payload = Number.isInteger(numericMenuId)
+    ? {
+        customerName: 'ลูกค้าหน้าเว็บ',
+        items: [{ menuId: numericMenuId, quantity }],
+        takeaway: false,
+        note: rawNote || menuInput.value.trim()
+      }
+    : {
+        coffeeId,
+        coffeeName: coffee?.name || coffeeId,
+        menu: menuInput.value.trim(),
+        note: rawNote,
+        createdAt: new Date().toISOString()
+      };
 
   let saved = false;
+  let serverMessage = '';
   for (const url of ORDER_ENDPOINTS) {
     try {
       const res = await fetch(url, {
@@ -222,20 +235,26 @@ async function submitOrder(event) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         saved = true;
+        serverMessage = data.message || '';
         break;
       }
+      serverMessage = data.message || '';
     } catch (_) {
       // fallback ไปเก็บใน state หน้าเว็บ
     }
   }
 
-  state.orders.push(payload);
+  state.orders.push({
+    coffeeName: coffee?.name || coffeeId,
+    menu: menuInput.value.trim() || `x${quantity}`
+  });
   renderRecentOrders();
   feedback.textContent = saved
-    ? 'บันทึกคำสั่งซื้อลงระบบเรียบร้อยแล้ว'
-    : 'บันทึกคำสั่งซื้อในหน้าเว็บแล้ว (ตรวจสอบ endpoint /api/orders เพิ่มเติม)';
+    ? serverMessage || 'บันทึกคำสั่งซื้อลงระบบเรียบร้อยแล้ว'
+    : serverMessage || 'บันทึกคำสั่งซื้อในหน้าเว็บแล้ว (ตรวจสอบเมนู/รหัสใน /api/coffee)';
   menuInput.value = '';
   qtyInput.value = '';
 }
